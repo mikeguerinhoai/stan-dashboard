@@ -1,0 +1,79 @@
+{
+  "schema": {
+    "catalog": "is_prod",
+    "schema": "gongio",
+    "tables": {
+      "calls": "call",
+      "transcripts": "transcript",
+      "call_participants": "call_participant",
+      "call_trackers": "call_tracker",
+      "call_context": "call_context_integration",
+      "trackers": "tracker"
+    }
+  },
+  "search_terms": [
+    "stan.ai",
+    "stan ai",
+    "stanai",
+    "stan.a.i",
+    "stan dot ai"
+  ],
+  "crm_fields": [
+    "Name", "dealname", "StageName", "arr", "hoai_voice_arr",
+    "segment", "pipeline", "closedate"
+  ],
+  "sentiment_keywords": {
+    "positive_toward_stan": [
+      "like stan", "prefer stan", "stan is better", "stan does",
+      "stan can", "stan offers", "stan has", "stan works",
+      "impressed with stan", "stan handles", "happy with stan"
+    ],
+    "negative_toward_stan": [
+      "stan can't", "stan doesn't", "stan fails", "stan broke",
+      "left stan", "leaving stan", "switched from stan",
+      "frustrated with stan", "stan missed", "stan dropped",
+      "stan is limited", "problems with stan", "issues with stan"
+    ],
+    "pricing_concern": [
+      "cheaper", "expensive", "cost", "price", "pricing",
+      "budget", "roi", "value", "discount", "fee"
+    ]
+  },
+  "theme_keywords": {
+    "pricing": ["price", "pricing", "cost", "cheaper", "expensive", "discount", "fee", "budget", "roi", "value", "contract"],
+    "multi_pms": ["vantaca", "buildium", "appfolio", "caliber", "tops", "ciranet", "pms", "software", "integration", "connect"],
+    "voice_phone": ["voice", "phone", "call", "ivr", "caller", "after hours", "after-hours", "hold time", "wait time"],
+    "chatbot_text": ["chat", "chatbot", "text", "sms", "webchat", "messaging", "portal"],
+    "customer_service": ["service", "support", "response time", "resolution", "complaint", "homeowner", "resident"],
+    "integration_depth": ["api", "integration", "workflow", "automation", "sync", "data", "reporting", "dashboard"]
+  },
+  "deal_outcomes": {
+    "won": ["closed won", "won", "closed-won"],
+    "lost": ["closed lost", "lost", "closed-lost"],
+    "open": ["open", "in progress", "negotiation", "proposal", "demo", "discovery", "qualification"]
+  },
+  "design_tokens": {
+    "hoai_blue": "#1e40af",
+    "hoai_blue_light": "#3b82f6",
+    "stan_red": "#dc2626",
+    "stan_red_light": "#f87171",
+    "win_green": "#16a34a",
+    "win_green_light": "#4ade80",
+    "loss_red": "#dc2626",
+    "neutral_gray": "#6b7280",
+    "bg_primary": "#0f172a",
+    "bg_card": "#1e293b",
+    "bg_card_hover": "#334155",
+    "text_primary": "#f8fafc",
+    "text_secondary": "#94a3b8",
+    "text_muted": "#64748b",
+    "border": "#334155",
+    "accent": "#3b82f6"
+  },
+  "context_window": {
+    "sentences_before": 3,
+    "sentences_after": 3
+  },
+  "lookback_months": 12,
+  "min_mentions_for_profile": 1
+}

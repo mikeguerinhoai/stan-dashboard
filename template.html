@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stan.ai Competitive Intelligence — HOAi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --card-hover: #334155;
+  --surface: #1e293b;
+  --border: #334155;
+  --text: #f8fafc;
+  --text-secondary: #94a3b8;
+  --muted: #64748b;
+  --hoai-blue: #3b82f6;
+  --hoai-blue-dark: #1e40af;
+  --stan-red: #ef4444;
+  --stan-red-light: #f87171;
+  --win-green: #22c55e;
+  --win-green-dark: #16a34a;
+  --loss-red: #ef4444;
+  --neutral-gray: #94a3b8;
+  --amber: #f59e0b;
+  --radius: .5rem;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; font-size: 14px; }
+.container { max-width: 1440px; margin: 0 auto; padding: 0 1.5rem; }
+
+/* Header */
+header {
+  position: sticky; top: 0; z-index: 100;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  border-bottom: 1px solid var(--border);
+  padding: .75rem 0;
+}
+header .container { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; }
+header h1 { font-size: 1.2rem; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: .5rem; }
+header h1 .tag { font-size: .65rem; background: var(--stan-red); color: #fff; padding: .15rem .5rem; border-radius: 999px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+header .meta { color: var(--muted); font-size: .8rem; text-align: right; }
+
+/* Navigation */
+nav {
+  position: sticky; top: 49px; z-index: 90;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+nav .container { display: flex; gap: 0; overflow-x: auto; }
+nav button {
+  padding: .6rem 1.25rem;
+  background: none; border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-family: inherit; font-size: .82rem; font-weight: 500;
+  cursor: pointer; white-space: nowrap;
+  transition: all .15s ease;
+}
+nav button:hover:not(.active) { color: var(--text); background: var(--card); }
+nav button.active { color: var(--hoai-blue); border-bottom-color: var(--hoai-blue); font-weight: 600; }
+nav .count-badge { background: var(--hoai-blue); color: #fff; font-size: .65rem; padding: .1rem .4rem; border-radius: 999px; font-weight: 700; margin-left: .3rem; }
+
+/* Main */
+main { padding: 1rem 0 3rem; }
+
+/* Grid */
+.grid { display: grid; gap: 1rem; }
+.gc2 { grid-template-columns: repeat(2, 1fr); }
+.gc3 { grid-template-columns: repeat(3, 1fr); }
+.gc4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 1200px) { .gc4 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 768px) { .gc2, .gc3, .gc4 { grid-template-columns: 1fr; } }
+
+/* Card */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+.card h3 { font-size: .85rem; font-weight: 600; color: var(--text-secondary); margin-bottom: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+
+/* KPI Card */
+.kpi { text-align: center; }
+.kpi .value { font-size: 2rem; font-weight: 800; line-height: 1.1; }
+.kpi .label { font-size: .75rem; color: var(--muted); margin-top: .25rem; }
+.kpi .delta { font-size: .75rem; margin-top: .25rem; }
+.kpi .delta.up { color: var(--win-green); }
+.kpi .delta.down { color: var(--loss-red); }
+
+/* Table */
+.data-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.data-table th { text-align: left; padding: .6rem .75rem; border-bottom: 2px solid var(--border); color: var(--text-secondary); font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .03em; cursor: pointer; }
+.data-table th:hover { color: var(--text); }
+.data-table td { padding: .6rem .75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.data-table tr:hover td { background: var(--card-hover); }
+
+/* Badges */
+.badge { display: inline-block; padding: .15rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 600; }
+.badge-positive { background: rgba(34,197,94,.15); color: var(--win-green); }
+.badge-negative { background: rgba(239,68,68,.15); color: var(--stan-red); }
+.badge-neutral { background: rgba(148,163,184,.15); color: var(--neutral-gray); }
+.badge-theme { background: rgba(59,130,246,.1); color: var(--hoai-blue); margin: .1rem .15rem .1rem 0; }
+
+/* Snippet */
+.snippet {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: .75rem 1rem;
+  margin: .5rem 0;
+  font-size: .82rem;
+  line-height: 1.6;
+}
+.snippet .highlight { background: rgba(239,68,68,.2); color: var(--stan-red-light); padding: .05rem .2rem; border-radius: 3px; font-weight: 600; }
+.snippet .meta-line { font-size: .7rem; color: var(--muted); margin-top: .4rem; }
+
+/* Search */
+.search-bar {
+  width: 100%;
+  padding: .6rem 1rem .6rem 2.5rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: inherit;
+  font-size: .85rem;
+  outline: none;
+  transition: border-color .15s;
+}
+.search-bar:focus { border-color: var(--hoai-blue); }
+.search-wrap { position: relative; margin-bottom: 1rem; }
+.search-wrap::before { content: "\1F50D"; position: absolute; left: .75rem; top: 50%; transform: translateY(-50%); font-size: .85rem; }
+
+/* Filters */
+.filter-row { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.filter-btn {
+  padding: .35rem .75rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: .75rem;
+  cursor: pointer;
+  transition: all .15s;
+}
+.filter-btn:hover { background: var(--card-hover); color: var(--text); }
+.filter-btn.active { background: var(--hoai-blue); border-color: var(--hoai-blue); color: #fff; }
+
+/* Chart container */
+.chart-wrap { position: relative; height: 280px; }
+.chart-wrap-sm { height: 200px; }
+
+/* Expand/collapse */
+.expand-row { cursor: pointer; }
+.expand-row:hover td { background: var(--card-hover); }
+.expand-content { padding: 1rem 1.5rem; background: var(--bg); border-bottom: 1px solid var(--border); }
+
+/* Empty state */
+.empty { text-align: center; padding: 3rem; color: var(--muted); }
+.empty .icon { font-size: 2rem; margin-bottom: .5rem; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<script>
+// ── Data placeholder (injected by generate-stan.js) ─────────────────────────
+const STAN_DATA = {};
+</script>
+
+<script type="text/babel">
+const { useState, useMemo, useEffect, useRef, useCallback } = React;
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+
+function fmt(n) { return n == null ? '—' : Number(n).toLocaleString(); }
+function pct(n) { return n == null ? '—' : (Number(n) * 100).toFixed(1) + '%'; }
+
+function sentimentColor(s) {
+  if (s === 'positive') return 'var(--win-green)';
+  if (s === 'negative') return 'var(--stan-red)';
+  return 'var(--neutral-gray)';
+}
+
+function highlightStan(text) {
+  if (!text) return '';
+  const terms = (STAN_DATA.config?.search_terms || ['stan.ai', 'stan ai']).join('|');
+  const re = new RegExp(`(${terms})`, 'gi');
+  const parts = text.split(re);
+  return parts.map((part, i) =>
+    re.test(part) ? <span key={i} className="highlight">{part}</span> : part
+  );
+}
+
+function formatDate(d) {
+  if (!d) return '—';
+  try { return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+  catch { return d; }
+}
+
+// ── Chart component ─────────────────────────────────────────────────────────
+
+function ChartCanvas({ type, data, options, className }) {
+  const ref = useRef(null);
+  const chartRef = useRef(null);
+
+  useEffect(() => {
+    if (chartRef.current) chartRef.current.destroy();
+    if (!ref.current || !data) return;
+    chartRef.current = new Chart(ref.current, {
+      type,
+      data,
+      options: { responsive: true, maintainAspectRatio: false, ...options }
+    });
+    return () => { if (chartRef.current) chartRef.current.destroy(); };
+  }, [type, data, options]);
+
+  return <div className={className || 'chart-wrap'}><canvas ref={ref} /></div>;
+}
+
+// ── KPI Card ────────────────────────────────────────────────────────────────
+
+function KpiCard({ value, label, color, icon }) {
+  return (
+    <div className="card kpi">
+      {icon && <div style={{ fontSize: '1.5rem', marginBottom: '.25rem' }}>{icon}</div>}
+      <div className="value" style={{ color: color || 'var(--text)' }}>{value}</div>
+      <div className="label">{label}</div>
+    </div>
+  );
+}
+
+// ── Tab 1: Executive Summary ────────────────────────────────────────────────
+
+function ExecutiveSummary() {
+  const summary = STAN_DATA.summary || {};
+  const profiles = STAN_DATA.company_profiles || [];
+  const trend = summary.monthly_trend || [];
+  const sentiment = summary.sentiment_breakdown || {};
+  const themes = summary.theme_frequency || {};
+  const detection = summary.detection_method || {};
+  const themeLabels = STAN_DATA.config?.theme_labels || {};
+
+  const trendData = useMemo(() => ({
+    labels: trend.map(t => t.month),
+    datasets: [{
+      label: 'Stan.ai Mentions',
+      data: trend.map(t => t.count),
+      borderColor: '#ef4444',
+      backgroundColor: 'rgba(239,68,68,.1)',
+      fill: true,
+      tension: .3,
+      pointRadius: 4,
+      pointBackgroundColor: '#ef4444'
+    }]
+  }), [trend]);
+
+  const sentimentData = useMemo(() => ({
+    labels: ['Positive (toward Stan)', 'Negative (toward Stan)', 'Neutral'],
+    datasets: [{
+      data: [sentiment.positive || 0, sentiment.negative || 0, sentiment.neutral || 0],
+      backgroundColor: ['var(--win-green)', 'var(--stan-red)', 'var(--neutral-gray)'],
+      borderWidth: 0
+    }]
+  }), [sentiment]);
+
+  const themeEntries = Object.entries(themes).sort((a, b) => b[1] - a[1]);
+  const themeData = useMemo(() => ({
+    labels: themeEntries.map(([k]) => themeLabels[k] || k.replace(/_/g, ' ')),
+    datasets: [{
+      data: themeEntries.map(([, v]) => v),
+      backgroundColor: 'rgba(59,130,246,.6)',
+      borderRadius: 4
+    }]
+  }), [themeEntries]);
+
+  const detectionData = useMemo(() => ({
+    labels: ['Gong Tracker', 'Keyword Search', 'Both'],
+    datasets: [{
+      data: [detection.tracker || 0, detection.keyword || 0, detection.both || 0],
+      backgroundColor: ['#8b5cf6', '#3b82f6', '#f59e0b'],
+      borderWidth: 0
+    }]
+  }), [detection]);
+
+  return (
+    <div>
+      <div className="grid gc4" style={{ marginBottom: '1.25rem' }}>
+        <KpiCard value={fmt(summary.total_mentions)} label="Total Stan Mentions" color="var(--stan-red)" icon="🎯" />
+        <KpiCard value={fmt(summary.unique_companies)} label="Unique Companies" color="var(--hoai-blue)" icon="🏢" />
+        <KpiCard value={fmt(sentiment.negative || 0)} label="Negative Toward Stan" color="var(--win-green)" icon="👎" />
+        <KpiCard value={fmt(sentiment.positive || 0)} label="Positive Toward Stan" color="var(--stan-red)" icon="👍" />
+      </div>
+
+      <div className="grid gc2">
+        <div className="card">
+          <h3>Monthly Mention Trend</h3>
+          <ChartCanvas type="line" data={trendData} options={{
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+              y: { beginAtZero: true, ticks: { color: '#94a3b8', stepSize: 1 }, grid: { color: '#334155' } }
+            }
+          }} />
+        </div>
+        <div className="card">
+          <h3>Sentiment Toward Stan</h3>
+          <ChartCanvas type="doughnut" data={sentimentData} options={{
+            cutout: '60%',
+            plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', padding: 12 } } }
+          }} className="chart-wrap-sm" />
+        </div>
+      </div>
+
+      <div className="grid gc2" style={{ marginTop: '1.25rem' }}>
+        <div className="card">
+          <h3>Competitive Themes Mentioned</h3>
+          <ChartCanvas type="bar" data={themeData} options={{
+            indexAxis: 'y',
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { beginAtZero: true, ticks: { color: '#94a3b8', stepSize: 1 }, grid: { color: '#334155' } },
+              y: { ticks: { color: '#f8fafc' }, grid: { display: false } }
+            }
+          }} />
+        </div>
+        <div className="card">
+          <h3>Detection Method</h3>
+          <ChartCanvas type="doughnut" data={detectionData} options={{
+            cutout: '55%',
+            plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', padding: 12 } } }
+          }} className="chart-wrap-sm" />
+          <div style={{ marginTop: '.75rem', fontSize: '.75rem', color: 'var(--muted)', textAlign: 'center' }}>
+            Tracker = Gong conversation tracker &bull; Keyword = transcript text search
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Tab 2: Company Profiles ─────────────────────────────────────────────────
+
+function CompanyProfiles() {
+  const profiles = STAN_DATA.company_profiles || [];
+  const [search, setSearch] = useState('');
+  const [sentimentFilter, setSentimentFilter] = useState('all');
+  const [expandedId, setExpandedId] = useState(null);
+  const [sortCol, setSortCol] = useState('mention_count');
+  const [sortDir, setSortDir] = useState('desc');
+
+  const filtered = useMemo(() => {
+    let list = profiles;
+    if (search) {
+      const q = search.toLowerCase();
+      list = list.filter(p => p.company.toLowerCase().includes(q));
+    }
+    if (sentimentFilter !== 'all') {
+      list = list.filter(p => p.primary_sentiment === sentimentFilter);
+    }
+    list = [...list].sort((a, b) => {
+      let av = a[sortCol], bv = b[sortCol];
+      if (typeof av === 'string') return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+      return sortDir === 'asc' ? (av || 0) - (bv || 0) : (bv || 0) - (av || 0);
+    });
+    return list;
+  }, [profiles, search, sentimentFilter, sortCol, sortDir]);
+
+  const handleSort = (col) => {
+    if (sortCol === col) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortCol(col); setSortDir('desc'); }
+  };
+
+  if (!profiles.length) return <div className="empty"><div className="icon">🏢</div>No company profiles found</div>;
+
+  return (
+    <div>
+      <div className="search-wrap">
+        <input className="search-bar" placeholder="Search companies..." value={search} onChange={e => setSearch(e.target.value)} />
+      </div>
+      <div className="filter-row">
+        {['all', 'positive', 'negative', 'neutral'].map(f => (
+          <button key={f} className={`filter-btn ${sentimentFilter === f ? 'active' : ''}`}
+                  onClick={() => setSentimentFilter(f)}>
+            {f === 'all' ? 'All' : f.charAt(0).toUpperCase() + f.slice(1)}
+          </button>
+        ))}
+      </div>
+      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th onClick={() => handleSort('company')}>Company {sortCol === 'company' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
+              <th onClick={() => handleSort('mention_count')}>Mentions {sortCol === 'mention_count' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
+              <th>Sentiment</th>
+              <th>Segment</th>
+              <th>Deal Stage</th>
+              <th>Top Theme</th>
+              <th onClick={() => handleSort('last_mention')}>Last Mention {sortCol === 'last_mention' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map(p => (
+              <React.Fragment key={p.company}>
+                <tr className="expand-row" onClick={() => setExpandedId(expandedId === p.company ? null : p.company)}>
+                  <td style={{ fontWeight: 600 }}>{p.company}</td>
+                  <td>{p.mention_count}</td>
+                  <td><span className={`badge badge-${p.primary_sentiment}`}>{p.primary_sentiment}</span></td>
+                  <td style={{ color: 'var(--muted)', fontSize: '.75rem' }}>{p.segment || '—'}</td>
+                  <td style={{ fontSize: '.75rem' }}>{p.deal_stage ? <span className="badge badge-theme">{p.deal_stage}</span> : '—'}</td>
+                  <td>{p.top_theme ? <span className="badge badge-theme">{(STAN_DATA.config?.theme_labels || {})[p.top_theme] || p.top_theme?.replace(/_/g, ' ')}</span> : '—'}</td>
+                  <td style={{ color: 'var(--muted)' }}>{formatDate(p.last_mention)}</td>
+                </tr>
+                {expandedId === p.company && (
+                  <tr>
+                    <td colSpan={7} className="expand-content">
+                      {(p.arr || p.segment || p.deal_stage) && (
+                        <div style={{ display: 'flex', gap: '1.5rem', marginBottom: '1rem', padding: '.5rem .75rem', background: 'var(--card)', borderRadius: 'var(--radius)', fontSize: '.82rem' }}>
+                          {p.segment && <div><span style={{ color: 'var(--muted)' }}>Segment:</span> <strong>{p.segment}</strong></div>}
+                          {p.arr && <div><span style={{ color: 'var(--muted)' }}>ARR:</span> <strong>${Number(p.arr).toLocaleString()}</strong></div>}
+                          {p.deal_stage && <div><span style={{ color: 'var(--muted)' }}>Deal Stage:</span> <strong>{p.deal_stage}</strong></div>}
+                          {p.deal_outcome && p.deal_outcome !== 'unknown' && <div><span style={{ color: 'var(--muted)' }}>Outcome:</span> <span className={`badge badge-${p.deal_outcome === 'won' ? 'positive' : p.deal_outcome === 'lost' ? 'negative' : 'neutral'}`}>{p.deal_outcome}</span></div>}
+                        </div>
+                      )}
+                      <div className="grid gc2">
+                        <div>
+                          <h4 style={{ fontSize: '.8rem', color: 'var(--text-secondary)', marginBottom: '.5rem' }}>Sentiment Breakdown</h4>
+                          {Object.entries(p.sentiment_breakdown || {}).map(([k, v]) => (
+                            <div key={k} style={{ display: 'flex', gap: '.5rem', alignItems: 'center', marginBottom: '.25rem' }}>
+                              <span className={`badge badge-${k}`}>{k}</span>
+                              <span style={{ fontSize: '.82rem' }}>{v} call{v !== 1 ? 's' : ''}</span>
+                            </div>
+                          ))}
+                          <h4 style={{ fontSize: '.8rem', color: 'var(--text-secondary)', margin: '.75rem 0 .5rem' }}>Themes</h4>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.25rem' }}>
+                            {Object.entries(p.themes || {}).map(([k, v]) => (
+                              <span key={k} className="badge badge-theme">{(STAN_DATA.config?.theme_labels || {})[k] || k.replace(/_/g, ' ')} ({v})</span>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <h4 style={{ fontSize: '.8rem', color: 'var(--text-secondary)', marginBottom: '.5rem' }}>Recent Calls</h4>
+                          {(p.calls || []).slice(0, 5).map(c => (
+                            <div key={c.call_id} style={{ marginBottom: '.5rem', fontSize: '.82rem' }}>
+                              <div style={{ fontWeight: 500 }}>{c.call_title || 'Untitled'}</div>
+                              <div style={{ color: 'var(--muted)', fontSize: '.75rem' }}>
+                                {formatDate(c.call_date)} &bull; {c.direction || ''} &bull;
+                                <span className={`badge badge-${c.sentiment}`} style={{ marginLeft: '.25rem' }}>{c.sentiment}</span>
+                                {c.gong_url && <> &bull; <a href={c.gong_url} target="_blank" rel="noopener" style={{ color: 'var(--hoai-blue)' }}>Open in Gong</a></>}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      {(p.snippets || []).length > 0 && (
+                        <div style={{ marginTop: '1rem' }}>
+                          <h4 style={{ fontSize: '.8rem', color: 'var(--text-secondary)', marginBottom: '.5rem' }}>Key Excerpts</h4>
+                          {p.snippets.slice(0, 3).map((s, i) => (
+                            <div key={i} className="snippet">{highlightStan(s.snippet)}</div>
+                          ))}
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                )}
+              </React.Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div style={{ marginTop: '.75rem', fontSize: '.75rem', color: 'var(--muted)' }}>
+        Showing {filtered.length} of {profiles.length} companies &bull; Click a row to expand
+      </div>
+    </div>
+  );
+}
+
+// ── Tab 3: Theme & Objection Analysis ───────────────────────────────────────
+
+function ThemeAnalysis() {
+  const profiles = STAN_DATA.company_profiles || [];
+  const summary = STAN_DATA.summary || {};
+  const themes = summary.theme_frequency || {};
+  const themeLabels = STAN_DATA.config?.theme_labels || {};
+
+  // Theme × Sentiment matrix
+  const themeMatrix = useMemo(() => {
+    const matrix = {};
+    for (const p of profiles) {
+      for (const call of (p.calls || [])) {
+        for (const theme of (call.themes || [])) {
+          if (!matrix[theme]) matrix[theme] = { positive: 0, negative: 0, neutral: 0, total: 0 };
+          matrix[theme][call.sentiment || 'neutral']++;
+          matrix[theme].total++;
+        }
+      }
+    }
+    return Object.entries(matrix).sort((a, b) => b[1].total - a[1].total);
+  }, [profiles]);
+
+  const matrixChartData = useMemo(() => ({
+    labels: themeMatrix.map(([k]) => themeLabels[k] || k.replace(/_/g, ' ')),
+    datasets: [
+      { label: 'Negative toward Stan', data: themeMatrix.map(([, v]) => v.negative), backgroundColor: 'rgba(34,197,94,.7)', borderRadius: 3 },
+      { label: 'Neutral', data: themeMatrix.map(([, v]) => v.neutral), backgroundColor: 'rgba(148,163,184,.5)', borderRadius: 3 },
+      { label: 'Positive toward Stan', data: themeMatrix.map(([, v]) => v.positive), backgroundColor: 'rgba(239,68,68,.7)', borderRadius: 3 },
+    ]
+  }), [themeMatrix]);
+
+  // Radar chart: HOAi strengths vs Stan strengths by theme
+  const radarData = useMemo(() => {
+    const labels = themeMatrix.slice(0, 6).map(([k]) => themeLabels[k] || k.replace(/_/g, ' '));
+    const negData = themeMatrix.slice(0, 6).map(([, v]) => v.negative);
+    const posData = themeMatrix.slice(0, 6).map(([, v]) => v.positive);
+    return {
+      labels,
+      datasets: [
+        { label: 'HOAi Advantage (neg toward Stan)', data: negData, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,.15)', pointBackgroundColor: '#3b82f6' },
+        { label: 'Stan Advantage (pos toward Stan)', data: posData, borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,.15)', pointBackgroundColor: '#ef4444' },
+      ]
+    };
+  }, [themeMatrix]);
+
+  if (!themeMatrix.length) return <div className="empty"><div className="icon">📊</div>No theme data available</div>;
+
+  return (
+    <div>
+      <div className="grid gc2">
+        <div className="card">
+          <h3>Theme × Sentiment Matrix</h3>
+          <ChartCanvas type="bar" data={matrixChartData} options={{
+            indexAxis: 'y',
+            plugins: { legend: { position: 'top', labels: { color: '#94a3b8', padding: 10, usePointStyle: true, pointStyle: 'rectRounded' } } },
+            scales: {
+              x: { stacked: true, ticks: { color: '#94a3b8', stepSize: 1 }, grid: { color: '#334155' } },
+              y: { stacked: true, ticks: { color: '#f8fafc' }, grid: { display: false } }
+            }
+          }} />
+        </div>
+        <div className="card">
+          <h3>Competitive Landscape Radar</h3>
+          <ChartCanvas type="radar" data={radarData} options={{
+            plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', padding: 12 } } },
+            scales: {
+              r: { ticks: { color: '#94a3b8', backdropColor: 'transparent', stepSize: 1 }, grid: { color: '#334155' }, pointLabels: { color: '#f8fafc', font: { size: 11 } } }
+            }
+          }} className="chart-wrap" />
+        </div>
+      </div>
+
+      <div className="card" style={{ marginTop: '1.25rem' }}>
+        <h3>Theme Detail Table</h3>
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>Theme</th>
+              <th>Total Mentions</th>
+              <th>Negative Toward Stan</th>
+              <th>Positive Toward Stan</th>
+              <th>Neutral</th>
+              <th>HOAi Win Signal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {themeMatrix.map(([theme, counts]) => {
+              const winSignal = counts.total > 0 ? ((counts.negative / counts.total) * 100).toFixed(0) : 0;
+              return (
+                <tr key={theme}>
+                  <td style={{ fontWeight: 500 }}>{themeLabels[theme] || theme.replace(/_/g, ' ')}</td>
+                  <td>{counts.total}</td>
+                  <td style={{ color: 'var(--win-green)' }}>{counts.negative}</td>
+                  <td style={{ color: 'var(--stan-red)' }}>{counts.positive}</td>
+                  <td style={{ color: 'var(--muted)' }}>{counts.neutral}</td>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem' }}>
+                      <div style={{ flex: 1, height: 6, background: 'var(--border)', borderRadius: 3, overflow: 'hidden' }}>
+                        <div style={{ width: `${winSignal}%`, height: '100%', background: 'var(--win-green)', borderRadius: 3 }} />
+                      </div>
+                      <span style={{ fontSize: '.75rem', fontWeight: 600, color: Number(winSignal) >= 50 ? 'var(--win-green)' : 'var(--stan-red)' }}>{winSignal}%</span>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// ── Tab 4: Win/Loss Deep Dive ───────────────────────────────────────────────
+
+function WinLossDeepDive() {
+  const winLoss = STAN_DATA.win_loss || {};
+  const profiles = STAN_DATA.company_profiles || [];
+  const summary = STAN_DATA.summary || {};
+
+  const rankedProfiles = useMemo(() => {
+    return [...profiles].sort((a, b) => {
+      const aNeg = (a.sentiment_breakdown || {}).negative || 0;
+      const bNeg = (b.sentiment_breakdown || {}).negative || 0;
+      return bNeg - aNeg;
+    });
+  }, [profiles]);
+
+  const winRate = winLoss.win_rate;
+  const totalDecided = winLoss.total_decided || 0;
+
+  return (
+    <div>
+      {/* Win/Loss KPIs from CRM deal data */}
+      <div className="grid gc4" style={{ marginBottom: '1.25rem' }}>
+        <KpiCard value={winRate != null ? `${winRate.toFixed(0)}%` : '—'} label="Win Rate (Stan Deals)" color={winRate >= 50 ? 'var(--win-green)' : 'var(--stan-red)'} icon="🏆" />
+        <KpiCard value={fmt((winLoss.wins || []).length)} label="Deals Won" color="var(--win-green)" icon="✅" />
+        <KpiCard value={fmt((winLoss.losses || []).length)} label="Deals Lost" color="var(--stan-red)" icon="❌" />
+        <KpiCard value={fmt((winLoss.open || []).length)} label="Open Deals" color="var(--amber)" icon="🔄" />
+      </div>
+
+      {/* Open Deals table (from CRM) */}
+      {(winLoss.open || []).length > 0 && (
+        <div className="card" style={{ marginBottom: '1.25rem' }}>
+          <h3>Open Deals Where Stan Was Mentioned</h3>
+          <table className="data-table">
+            <thead><tr><th>Company</th><th>Deal Stage</th><th>Segment</th><th>ARR</th><th>Mentions</th><th>Sentiment</th><th>Last Mention</th></tr></thead>
+            <tbody>
+              {winLoss.open.map(d => (
+                <tr key={d.company}>
+                  <td style={{ fontWeight: 500 }}>{d.company}</td>
+                  <td><span className="badge badge-theme">{d.deal_stage || '—'}</span></td>
+                  <td style={{ color: 'var(--muted)' }}>{d.segment || '—'}</td>
+                  <td>{d.arr ? `$${Number(d.arr).toLocaleString()}` : '—'}</td>
+                  <td>{d.mention_count}</td>
+                  <td><span className={`badge badge-${d.primary_sentiment}`}>{d.primary_sentiment}</span></td>
+                  <td style={{ color: 'var(--muted)' }}>{formatDate(d.last_mention)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="grid gc2">
+        <div className="card">
+          <h3>HOAi Competitive Advantages (by Mention Frequency)</h3>
+          <div style={{ fontSize: '.82rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+            Companies where prospects expressed negativity toward Stan.ai — potential HOAi wins.
+          </div>
+          {rankedProfiles.filter(p => (p.sentiment_breakdown?.negative || 0) > 0).slice(0, 10).map(p => (
+            <div key={p.company} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '.5rem 0', borderBottom: '1px solid var(--border)' }}>
+              <div>
+                <div style={{ fontWeight: 500 }}>{p.company}{p.segment ? <span style={{ fontSize: '.7rem', color: 'var(--muted)', marginLeft: '.5rem' }}>{p.segment}</span> : ''}</div>
+                <div style={{ fontSize: '.75rem', color: 'var(--muted)' }}>
+                  {p.mention_count} mention{p.mention_count !== 1 ? 's' : ''} &bull; {formatDate(p.last_mention)}
+                  {p.deal_stage ? <> &bull; {p.deal_stage}</> : ''}
+                </div>
+              </div>
+              <span className="badge badge-negative">{p.sentiment_breakdown?.negative || 0} negative</span>
+            </div>
+          ))}
+          {rankedProfiles.filter(p => (p.sentiment_breakdown?.negative || 0) > 0).length === 0 && (
+            <div style={{ color: 'var(--muted)', textAlign: 'center', padding: '1rem' }}>No negative sentiment toward Stan detected yet</div>
+          )}
+        </div>
+
+        <div className="card">
+          <h3>Stan.ai Competitive Threats (by Mention Frequency)</h3>
+          <div style={{ fontSize: '.82rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+            Companies where prospects expressed positivity toward Stan.ai — potential risk.
+          </div>
+          {rankedProfiles.filter(p => (p.sentiment_breakdown?.positive || 0) > 0).sort((a, b) =>
+            (b.sentiment_breakdown?.positive || 0) - (a.sentiment_breakdown?.positive || 0)
+          ).slice(0, 10).map(p => (
+            <div key={p.company} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '.5rem 0', borderBottom: '1px solid var(--border)' }}>
+              <div>
+                <div style={{ fontWeight: 500 }}>{p.company}{p.segment ? <span style={{ fontSize: '.7rem', color: 'var(--muted)', marginLeft: '.5rem' }}>{p.segment}</span> : ''}</div>
+                <div style={{ fontSize: '.75rem', color: 'var(--muted)' }}>
+                  {p.mention_count} mention{p.mention_count !== 1 ? 's' : ''} &bull; {formatDate(p.last_mention)}
+                  {p.deal_stage ? <> &bull; {p.deal_stage}</> : ''}
+                </div>
+              </div>
+              <span className="badge badge-positive">{p.sentiment_breakdown?.positive || 0} positive</span>
+            </div>
+          ))}
+          {rankedProfiles.filter(p => (p.sentiment_breakdown?.positive || 0) > 0).length === 0 && (
+            <div style={{ color: 'var(--muted)', textAlign: 'center', padding: '1rem' }}>No positive sentiment toward Stan detected yet</div>
+          )}
+        </div>
+      </div>
+
+      <div className="card" style={{ marginTop: '1.25rem' }}>
+        <h3>Pricing Sensitivity Analysis</h3>
+        <div style={{ fontSize: '.82rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+          Calls where pricing themes co-occurred with Stan.ai mentions
+        </div>
+        {(() => {
+          const pricingCalls = (STAN_DATA.all_calls || []).filter(c =>
+            (c.themes || []).includes('pricing')
+          );
+          if (!pricingCalls.length) return <div style={{ color: 'var(--muted)', textAlign: 'center', padding: '1rem' }}>No pricing-related Stan mentions found</div>;
+          return (
+            <table className="data-table">
+              <thead>
+                <tr><th>Date</th><th>Company</th><th>Call</th><th>Sentiment</th><th>Gong</th></tr>
+              </thead>
+              <tbody>
+                {pricingCalls.slice(0, 15).map(c => (
+                  <tr key={c.call_id}>
+                    <td style={{ color: 'var(--muted)', whiteSpace: 'nowrap' }}>{formatDate(c.call_date)}</td>
+                    <td style={{ fontWeight: 500 }}>{c.company}</td>
+                    <td>{c.call_title || 'Untitled'}</td>
+                    <td><span className={`badge badge-${c.sentiment}`}>{c.sentiment}</span></td>
+                    <td>{c.gong_url ? <a href={c.gong_url} target="_blank" rel="noopener" style={{ color: 'var(--hoai-blue)' }}>Open</a> : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          );
+        })()}
+      </div>
+    </div>
+  );
+}
+
+// ── Tab 5: Transcript Evidence ──────────────────────────────────────────────
+
+function TranscriptEvidence() {
+  const calls = STAN_DATA.all_calls || [];
+  const [search, setSearch] = useState('');
+  const [sentimentFilter, setSentimentFilter] = useState('all');
+  const [themeFilter, setThemeFilter] = useState('all');
+  const themeLabels = STAN_DATA.config?.theme_labels || {};
+
+  const allThemes = useMemo(() => {
+    const set = new Set();
+    calls.forEach(c => (c.themes || []).forEach(t => set.add(t)));
+    return Array.from(set).sort();
+  }, [calls]);
+
+  const filtered = useMemo(() => {
+    return calls.filter(c => {
+      if (sentimentFilter !== 'all' && c.sentiment !== sentimentFilter) return false;
+      if (themeFilter !== 'all' && !(c.themes || []).includes(themeFilter)) return false;
+      if (search) {
+        const q = search.toLowerCase();
+        const matchCompany = (c.company || '').toLowerCase().includes(q);
+        const matchTitle = (c.call_title || '').toLowerCase().includes(q);
+        const matchSnippet = (c.snippets || []).some(s => s.snippet.toLowerCase().includes(q));
+        if (!matchCompany && !matchTitle && !matchSnippet) return false;
+      }
+      return true;
+    });
+  }, [calls, search, sentimentFilter, themeFilter]);
+
+  if (!calls.length) return <div className="empty"><div className="icon">📝</div>No transcript evidence available</div>;
+
+  return (
+    <div>
+      <div className="search-wrap">
+        <input className="search-bar" placeholder="Search transcripts, companies, call titles..." value={search} onChange={e => setSearch(e.target.value)} />
+      </div>
+      <div className="filter-row">
+        <span style={{ fontSize: '.75rem', color: 'var(--muted)', padding: '.35rem 0' }}>Sentiment:</span>
+        {['all', 'positive', 'negative', 'neutral'].map(f => (
+          <button key={f} className={`filter-btn ${sentimentFilter === f ? 'active' : ''}`}
+                  onClick={() => setSentimentFilter(f)}>
+            {f === 'all' ? 'All' : f.charAt(0).toUpperCase() + f.slice(1)}
+          </button>
+        ))}
+        <span style={{ fontSize: '.75rem', color: 'var(--muted)', padding: '.35rem 0', marginLeft: '.5rem' }}>Theme:</span>
+        <button className={`filter-btn ${themeFilter === 'all' ? 'active' : ''}`} onClick={() => setThemeFilter('all')}>All</button>
+        {allThemes.map(t => (
+          <button key={t} className={`filter-btn ${themeFilter === t ? 'active' : ''}`} onClick={() => setThemeFilter(t)}>
+            {themeLabels[t] || t.replace(/_/g, ' ')}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ fontSize: '.75rem', color: 'var(--muted)', marginBottom: '.75rem' }}>
+        Showing {filtered.length} of {calls.length} calls with Stan.ai mentions
+      </div>
+
+      {filtered.slice(0, 50).map(c => (
+        <div key={c.call_id} className="card" style={{ marginBottom: '.75rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '.5rem' }}>
+            <div>
+              <div style={{ fontWeight: 600 }}>{c.call_title || 'Untitled Call'}</div>
+              <div style={{ fontSize: '.75rem', color: 'var(--muted)', marginTop: '.15rem' }}>
+                {c.company || 'Unknown'} &bull; {formatDate(c.call_date)} &bull; {c.direction || ''}{c.purpose ? ` (${c.purpose})` : ''} &bull; 🔍 Keyword
+                {c.deal?.stage && <> &bull; <span className="badge badge-theme" style={{ fontSize: '.65rem' }}>{c.deal.stage}</span></>}
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '.35rem', alignItems: 'center' }}>
+              <span className={`badge badge-${c.sentiment}`}>{c.sentiment}</span>
+              {c.gong_url && <a href={c.gong_url} target="_blank" rel="noopener" style={{ color: 'var(--hoai-blue)', fontSize: '.75rem', fontWeight: 500 }}>Open in Gong ↗</a>}
+            </div>
+          </div>
+          {(c.themes || []).length > 0 && (
+            <div style={{ marginBottom: '.5rem' }}>
+              {c.themes.map(t => <span key={t} className="badge badge-theme">{themeLabels[t] || t.replace(/_/g, ' ')}</span>)}
+            </div>
+          )}
+          {(c.snippets || []).map((s, i) => (
+            <div key={i} className="snippet">
+              {highlightStan(s.snippet)}
+              <div className="meta-line">Matched: "{s.mention_term}" &bull; Position: {(s.position * 100).toFixed(0)}% through call</div>
+            </div>
+          ))}
+          {!(c.snippets || []).length && (
+            <div style={{ fontSize: '.82rem', color: 'var(--muted)', fontStyle: 'italic' }}>
+              Detected via Gong tracker — no transcript excerpt available
+            </div>
+          )}
+        </div>
+      ))}
+      {filtered.length > 50 && (
+        <div style={{ textAlign: 'center', padding: '1rem', color: 'var(--muted)', fontSize: '.82rem' }}>
+          Showing first 50 results. Use filters to narrow down.
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── App Shell ───────────────────────────────────────────────────────────────
+
+function App() {
+  const [tab, setTab] = useState('summary');
+  const summary = STAN_DATA.summary || {};
+  const profiles = STAN_DATA.company_profiles || [];
+  const calls = STAN_DATA.all_calls || [];
+
+  const tabs = [
+    { id: 'summary', label: 'Executive Summary' },
+    { id: 'companies', label: 'Company Profiles', count: profiles.length },
+    { id: 'themes', label: 'Theme Analysis' },
+    { id: 'winloss', label: 'Win/Loss Deep Dive' },
+    { id: 'evidence', label: 'Transcript Evidence', count: calls.length },
+  ];
+
+  const isEmpty = !summary.total_mentions;
+
+  return (
+    <React.Fragment>
+      <header>
+        <div className="container">
+          <h1>
+            🎯 Stan.ai Competitive Intelligence
+            <span className="tag">Internal Only</span>
+          </h1>
+          <div className="meta">
+            {STAN_DATA.generated_at ? `Generated: ${formatDate(STAN_DATA.generated_at)}` : 'No data loaded'}<br/>
+            {STAN_DATA.start_date && `Data since: ${formatDate(STAN_DATA.start_date)}`}
+          </div>
+        </div>
+      </header>
+      <nav>
+        <div className="container">
+          {tabs.map(t => (
+            <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
+              {t.label}
+              {t.count != null && <span className="count-badge">{t.count}</span>}
+            </button>
+          ))}
+        </div>
+      </nav>
+      <main>
+        <div className="container">
+          {isEmpty ? (
+            <div className="empty" style={{ padding: '5rem 1rem' }}>
+              <div className="icon" style={{ fontSize: '3rem' }}>🎯</div>
+              <h2 style={{ margin: '1rem 0 .5rem', fontWeight: 700 }}>No Data Loaded</h2>
+              <p style={{ maxWidth: '30rem', margin: '0 auto' }}>
+                Run <code style={{ background: 'var(--card)', padding: '.2rem .4rem', borderRadius: 4 }}>python stan-dashboard/fetch-stan-data.py</code> to
+                fetch Stan.ai competitive intelligence from Gong via Databricks.
+              </p>
+            </div>
+          ) : (
+            <React.Fragment>
+              {tab === 'summary' && <ExecutiveSummary />}
+              {tab === 'companies' && <CompanyProfiles />}
+              {tab === 'themes' && <ThemeAnalysis />}
+              {tab === 'winloss' && <WinLossDeepDive />}
+              {tab === 'evidence' && <TranscriptEvidence />}
+            </React.Fragment>
+          )}
+        </div>
+      </main>
+    </React.Fragment>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+
+<div id="root"></div>
+</body>
+</html>
